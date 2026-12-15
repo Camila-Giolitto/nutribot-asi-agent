@@ -5,6 +5,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import subprocess
+import sys
+from pathlib import Path
+
+# uagents lee AGENT.md con la codificacion del sistema (cp1252 en Windows) y los
+# emojis la rompen. Relanzamos en modo UTF-8 de Python.
+if __name__ == "__main__" and not sys.flags.utf8_mode:
+    sys.exit(subprocess.call([sys.executable, "-X", "utf8", *sys.argv]))
 
 from dotenv import load_dotenv
 from uagents import Agent, Context, Protocol
@@ -34,6 +42,8 @@ agent = Agent(
     port=int(os.getenv("AGENT_PORT", "8000")),
     mailbox=True,
     publish_agent_details=True,
+    # Perfil publico en Agentverse/ASI:One (README con ejemplos y badges de la hackaton).
+    readme_path=str(Path(__file__).with_name("AGENT.md")),
     description="Bilingual (ES/EN) nutrition assistant: analyzes meals with USDA FoodData Central and gives goal-based tips.",
 )
 
