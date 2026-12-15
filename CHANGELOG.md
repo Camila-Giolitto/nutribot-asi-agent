@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2 — 2026-12-15
+
+**Why:** the Fetch.ai challenge asks for "one request someone can try". Before, the first message always got only the welcome, even when it already had the user's data.
+
+- A first message with the profile (and optionally the goal) gets the daily targets right away: *"Female, 30, 60 kg, 165 cm, I want to lose weight"*.
+- A goal mentioned before the profile ("quiero bajar de peso") is kept.
+- New `AGENT.md`: the agent's public Agentverse/ASI:One profile, with example requests, inputs and outputs, limitations and the Innovation Lab and hackathon badges.
+- Fix: on Windows the agent relaunches in Python UTF-8 mode, because uagents read `AGENT.md` with cp1252 and crashed on emojis.
+
 ## v1.1 — 2026-12-15
 
 **Why:** in a simulated first visit, the user typed the whole profile in one message ("soy mujer, 30 años, 60 kg y 1,65"). NutriBot only kept the sex and asked for the age again, which led to an error. It took 7 messages to get the first meal analysis.
