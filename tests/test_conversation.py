@@ -111,3 +111,18 @@ def test_old_stored_state_keeps_working(lookup):
     old = {"lang": "en", "step": "weight", "profile": {"sex": "male", "age": 40}, "goal": None}
     state, reply = handle(old, "82", lookup)
     assert state["profile"]["weight"] == 82.0 and reply == t("en", "ask_height")
+
+
+def test_first_message_with_full_profile_and_goal_gives_targets_right_away(lookup):
+    state, reply = handle(None, "Female, 30, 60 kg, 165 cm, I want to lose weight", lookup)
+    assert state["lang"] == "en" and state["step"] == "meal" and state["goal"] == "lose"
+    assert "NutriBot" in reply and "Got it: female · 30 years · 60 kg · 165 cm." in reply
+    assert "Daily target" in reply
+
+
+def test_goal_alone_is_kept_and_asks_for_the_profile(lookup):
+    state, reply = handle(None, "Hola, quiero bajar de peso", lookup)
+    assert state["goal"] == "lose" and state["step"] == "sex"
+    assert reply.endswith(t("es", "ask_profile"))
+    state, reply = handle(state, "mujer 30 60 165", lookup)
+    assert state["step"] == "meal" and "Meta diaria" in reply

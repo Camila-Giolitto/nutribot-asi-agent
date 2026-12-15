@@ -71,7 +71,8 @@ def _handle_profile(state: dict, text: str) -> tuple[dict, str]:
     noted = _noted(lang, profile) + "\n\n" if len(found) >= 2 or not still_missing else ""
     if still_missing:
         state["step"] = still_missing[0]
-        return state, noted + t(lang, _ASK[still_missing[0]])
+        ask = "ask_profile" if not profile else _ASK[still_missing[0]]
+        return state, noted + t(lang, ask)
     if state["goal"]:
         state["step"] = "meal"
         return state, noted + _profile_summary(state)
@@ -127,7 +128,12 @@ def handle(state: dict | None, text: str, lookup: Lookup) -> tuple[dict, str]:
 
     if not state:
         state = _new_state(detect_language(text))
-        return state, "\n\n".join([t(state["lang"], "welcome"), t(state["lang"], "disclaimer"), t(state["lang"], "ask_profile")])
+        intro = t(state["lang"], "welcome") + "\n\n" + t(state["lang"], "disclaimer")
+        if extract_profile(text):
+            # El primer mensaje ya trae datos ("female, 30, 60 kg, 165 cm, lose weight"): usarlos.
+            state, reply = _handle_profile(state, text)
+            return state, intro + "\n\n" + reply
+        return state, intro + "\n\n" + t(state["lang"], "ask_profile")
 
     state = {**state, "profile": dict(state.get("profile") or {})}
     lang, step, cmd = state["lang"], state["step"], _command(text)
