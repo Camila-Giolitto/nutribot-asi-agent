@@ -54,6 +54,14 @@ TEXTS: dict[str, dict[str, str]] = {
             "⚠️ _NutriBot es informativo y no reemplaza el consejo de un "
             "médico o nutricionista._"
         ),
+        "ask_profile": (
+            "Cuéntame en un mensaje tu **sexo, edad, peso y altura**.\n"
+            "Por ejemplo: _mujer, 30 años, 60 kg, 165 cm_"
+        ),
+        "noted": "Anotado: {items}.",
+        "sex_male": "hombre",
+        "sex_female": "mujer",
+        "unit_years": "años",
         "ask_sex": "¿Cuál es tu sexo biológico? (hombre / mujer)",
         "ask_age": "¿Qué edad tienes? (en años)",
         "ask_weight": "¿Cuánto pesas? (en kg, por ejemplo 70)",
@@ -123,6 +131,14 @@ TEXTS: dict[str, dict[str, str]] = {
             "⚠️ _NutriBot is for information only and is not a substitute for "
             "advice from a doctor or dietitian._"
         ),
+        "ask_profile": (
+            "Tell me your **sex, age, weight and height** in one message.\n"
+            "For example: _female, 30 years, 60 kg, 165 cm_"
+        ),
+        "noted": "Got it: {items}.",
+        "sex_male": "male",
+        "sex_female": "female",
+        "unit_years": "years",
         "ask_sex": "What is your biological sex? (male / female)",
         "ask_age": "How old are you? (in years)",
         "ask_weight": "What is your weight? (in kg, e.g. 70)",

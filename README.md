@@ -9,7 +9,7 @@ Describe a meal in plain words, such as *"2 huevos, tostada, café con leche"* o
 ## What it does
 
 1. **Detects the language** (ES/EN) from your first message and keeps it for the whole conversation.
-2. **Builds your profile** one question at a time: sex, age, weight (kg) and height (cm).
+2. **Builds your profile**: sex, age, weight and height. You can send everything in one message (*"mujer, 30 años, 60 kg, 1,65"*) or one answer at a time; NutriBot confirms what it understood and asks only for what's missing.
 3. **Asks for your goal**: build muscle, balanced diet or lose weight.
 4. **Calculates your daily calories** with the Mifflin-St Jeor equation:
    - BMR = 10·weight + 6.25·height − 5·age + 5 (men) or − 161 (women)

@@ -1,7 +1,7 @@
 import pytest
 
 from nutribot.profile import (
-    bmr, daily_targets, parse_age, parse_goal, parse_height, parse_sex, parse_weight,
+    extract_profile, bmr, daily_targets, parse_age, parse_goal, parse_height, parse_sex, parse_weight,
 )
 
 
@@ -52,3 +52,23 @@ def test_daily_targets_by_goal():
 def test_daily_targets_respects_minimum():
     p = {"sex": "female", "weight": 40, "height": 140, "age": 80}
     assert daily_targets(p, "lose").calories == 1200
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("mujer, 30 años, 60 kg, 165 cm", {"sex": "female", "age": 30, "weight": 60.0, "height": 165.0}),
+    ("hombre 1.80m 75kg 28", {"sex": "male", "height": 180.0, "weight": 75.0, "age": 28}),
+    ("female 30 60 165", {"sex": "female", "age": 30, "weight": 60.0, "height": 165.0}),
+    ("I'm 25 years old, 154 lbs", {"age": 25, "weight": pytest.approx(69.85, abs=0.01)}),
+    ("tengo 30", {"age": 30}),
+    ("mujer, quiero bajar de peso", {"sex": "female", "goal": "lose"}),
+    ("tal vez", {}),
+    ("1", {}),
+])
+def test_extract_profile(text, expected):
+    assert extract_profile(text) == expected
+
+
+def test_extract_profile_only_fills_missing_fields():
+    assert extract_profile("60", missing=["weight", "height"]) == {"weight": 60.0}
+    assert extract_profile("165", missing=["height"]) == {"height": 165.0}
+    assert extract_profile("mujer 30", missing=["age"]) == {"age": 30}

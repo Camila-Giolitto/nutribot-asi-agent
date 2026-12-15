@@ -20,7 +20,7 @@ def test_full_flow_in_spanish(lookup):
     assert state["lang"] == "es"
     assert state["profile"] == {"sex": "female", "age": 30, "weight": 60.0, "height": 165.0}
     assert state["goal"] == "lose" and state["step"] == "meal"
-    assert t("es", "ask_sex") in replies[0] and "no reemplaza" in replies[0]
+    assert t("es", "ask_profile") in replies[0] and "no reemplaza" in replies[0]
     assert "Meta diaria" in replies[5]
     meal = replies[6]
     assert "Huevos" in meal and "Total:" in meal and "Recomendaciones" in meal
@@ -49,9 +49,9 @@ def test_perfil_resets_but_keeps_language(lookup):
     state, _ = run(["hola", "mujer", "30", "60", "165", "2"], lookup)
     state, reply = handle(state, "Perfil", lookup)
     assert state == {"lang": "es", "step": "sex", "profile": {}, "goal": None}
-    assert reply == t("es", "ask_sex")
+    assert reply == t("es", "ask_profile")
     state, reply = handle({**state, "lang": "en"}, "profile", lookup)
-    assert reply == t("en", "ask_sex")
+    assert reply == t("en", "ask_profile")
 
 
 def test_goal_command_changes_goal(lookup):
@@ -75,3 +75,39 @@ def test_handle_does_not_mutate_previous_state(lookup):
     snapshot = json.dumps(state)
     handle(state, "30", lookup)
     assert json.dumps(state) == snapshot
+
+
+def test_whole_profile_in_one_message(lookup):
+    state, replies = run(["hola", "soy mujer, 30 años, 60 kg y 1,65"], lookup)
+    assert state["profile"] == {"sex": "female", "age": 30, "weight": 60.0, "height": 165.0}
+    assert state["step"] == "goal"
+    assert replies[1].startswith("Anotado: mujer · 30 años · 60 kg · 165 cm.")
+    assert t("es", "ask_goal") in replies[1]
+
+
+def test_profile_and_goal_in_one_message_goes_straight_to_meals(lookup):
+    state, replies = run(["hi", "male, 25 years old, 80kg, 180cm, I want to build muscle"], lookup)
+    assert state["step"] == "meal" and state["goal"] == "gain"
+    assert "Got it: male · 25 years · 80 kg · 180 cm." in replies[1]
+    assert "Daily target" in replies[1]
+
+
+def test_partial_profile_asks_only_what_is_missing(lookup):
+    state, replies = run(["hola", "mujer, 30"], lookup)
+    assert state["profile"] == {"sex": "female", "age": 30}
+    assert replies[1] == "Anotado: mujer · 30 años.\n\n" + t("es", "ask_weight")
+    state, reply = handle(state, "1,65 m y 60 kg", lookup)
+    assert state["profile"]["height"] == 165.0 and state["profile"]["weight"] == 60.0
+    assert state["step"] == "goal"
+
+
+def test_one_answer_per_question_still_works(lookup):
+    state, replies = run(["hola", "mujer", "30", "60", "165"], lookup)
+    assert replies[1:] == [t("es", "ask_age"), t("es", "ask_weight"), t("es", "ask_height"),
+                           "Anotado: mujer · 30 años · 60 kg · 165 cm.\n\n" + t("es", "ask_goal")]
+
+
+def test_old_stored_state_keeps_working(lookup):
+    old = {"lang": "en", "step": "weight", "profile": {"sex": "male", "age": 40}, "goal": None}
+    state, reply = handle(old, "82", lookup)
+    assert state["profile"]["weight"] == 82.0 and reply == t("en", "ask_height")

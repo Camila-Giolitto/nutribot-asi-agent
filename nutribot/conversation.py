@@ -14,8 +14,8 @@ import re
 from .i18n import detect_language, normalize, t
 from .nutrition import Lookup, MealResult, analyze_meal
 from .profile import (
-    ACTIVITY_FACTOR, AGE_RANGE, HEIGHT_RANGE, WEIGHT_RANGE,
-    daily_targets, parse_age, parse_goal, parse_height, parse_sex, parse_weight,
+    ACTIVITY_FACTOR, AGE_RANGE, HEIGHT_RANGE, PROFILE_FIELDS, WEIGHT_RANGE,
+    daily_targets, extract_profile, parse_goal,
 )
 from .recommendations import recommend
 
@@ -23,12 +23,12 @@ _RESET = {"perfil", "profile", "reset", "reiniciar", "restart", "start", "empeza
 _GOAL_CMD = {"objetivo", "meta", "goal"}
 _HELP = {"ayuda", "help", "?"}
 
-# step -> (parser, campo del perfil, siguiente paso, clave de error, rango)
-_PROFILE_STEPS = {
-    "sex": (parse_sex, "sex", "age", "bad_sex", None),
-    "age": (parse_age, "age", "weight", "bad_age", AGE_RANGE),
-    "weight": (parse_weight, "weight", "height", "bad_weight", WEIGHT_RANGE),
-    "height": (parse_height, "height", "goal", "bad_height", HEIGHT_RANGE),
+# campo del perfil -> (clave de error, rango valido)
+_ERRORS = {
+    "sex": ("bad_sex", None),
+    "age": ("bad_age", AGE_RANGE),
+    "weight": ("bad_weight", WEIGHT_RANGE),
+    "height": ("bad_height", HEIGHT_RANGE),
 }
 _ASK = {"sex": "ask_sex", "age": "ask_age", "weight": "ask_weight", "height": "ask_height", "goal": "ask_goal"}
 
@@ -39,6 +39,44 @@ def _command(text: str) -> str:
 
 def _fmt(x: float) -> str:
     return f"{x:.0f}" if x >= 10 or x == 0 else f"{x:.1f}"
+
+
+def _noted(lang: str, profile: dict) -> str:
+    """ "Anotado: mujer · 30 años · 60 kg · 165 cm." con lo que haya en el perfil."""
+    parts = []
+    if "sex" in profile:
+        parts.append(t(lang, f"sex_{profile['sex']}"))
+    if "age" in profile:
+        parts.append(f"{profile['age']} {t(lang, 'unit_years')}")
+    if "weight" in profile:
+        parts.append(f"{_fmt(profile['weight'])} kg")
+    if "height" in profile:
+        parts.append(f"{_fmt(profile['height'])} cm")
+    return t(lang, "noted", items=" · ".join(parts))
+
+
+def _handle_profile(state: dict, text: str) -> tuple[dict, str]:
+    lang, profile = state["lang"], state["profile"]
+    missing = [f for f in PROFILE_FIELDS if f not in profile]
+    found = extract_profile(text, missing)
+    if "goal" in found:
+        state["goal"] = found.pop("goal")
+    if not found and state["goal"] is None:
+        err_key, bounds = _ERRORS[state["step"]]
+        params = {"min": bounds[0], "max": bounds[1]} if bounds else {}
+        return state, t(lang, err_key, **params)
+
+    profile.update(found)
+    still_missing = [f for f in PROFILE_FIELDS if f not in profile]
+    noted = _noted(lang, profile) + "\n\n" if len(found) >= 2 or not still_missing else ""
+    if still_missing:
+        state["step"] = still_missing[0]
+        return state, noted + t(lang, _ASK[still_missing[0]])
+    if state["goal"]:
+        state["step"] = "meal"
+        return state, noted + _profile_summary(state)
+    state["step"] = "goal"
+    return state, noted + t(lang, "ask_goal")
 
 
 def _new_state(lang: str) -> dict:
@@ -89,29 +127,22 @@ def handle(state: dict | None, text: str, lookup: Lookup) -> tuple[dict, str]:
 
     if not state:
         state = _new_state(detect_language(text))
-        return state, "\n\n".join([t(state["lang"], "welcome"), t(state["lang"], "disclaimer"), t(state["lang"], "ask_sex")])
+        return state, "\n\n".join([t(state["lang"], "welcome"), t(state["lang"], "disclaimer"), t(state["lang"], "ask_profile")])
 
     state = {**state, "profile": dict(state.get("profile") or {})}
     lang, step, cmd = state["lang"], state["step"], _command(text)
 
     if cmd in _RESET:
         state = _new_state(lang)
-        return state, t(lang, "ask_sex")
+        return state, t(lang, "ask_profile")
     if cmd in _HELP:
         return state, t(lang, "help") + "\n\n" + t(lang, _ASK.get(step, "ask_meal"))
     if cmd in _GOAL_CMD and step == "meal":
         state["step"] = "goal"
         return state, t(lang, "ask_goal")
 
-    if step in _PROFILE_STEPS:
-        parser, field, next_step, err_key, bounds = _PROFILE_STEPS[step]
-        value = parser(text)
-        if value is None:
-            params = {"min": bounds[0], "max": bounds[1]} if bounds else {}
-            return state, t(lang, err_key, **params)
-        state["profile"][field] = value
-        state["step"] = next_step
-        return state, t(lang, _ASK[next_step])
+    if step in _ERRORS:
+        return _handle_profile(state, text)
 
     if step == "goal":
         goal = parse_goal(text)
