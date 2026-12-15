@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Estado de usuarios guardado por uagents (datos personales)
+agent*_data.json
+.vscode/
