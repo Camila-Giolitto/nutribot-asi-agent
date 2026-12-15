@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3 — 2026-12-15
+
+**Why:** follows the official Merry Shipmas Fetch.ai playbook.
+
+- Counts users for Merry Shipmas using the official `fetch_users_ping` spec. The sender is hashed with HMAC-SHA256 inside the agent, and message text is never sent. The count runs in the background and never delays or breaks a reply.
+- Reply limit lowered from 17 s to 15 s, as the playbook recommends. USDA lookups now have 10 s in total.
+- Meal replies now start with the agent's name ("NutriBot · Your meal").
+
 ## v1.2 — 2026-12-15
 
 **Why:** the Fetch.ai challenge asks for "one request someone can try". Before, the first message always got only the welcome, even when it already had the user's data.

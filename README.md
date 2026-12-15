@@ -47,12 +47,12 @@ nutribot/
   nutrition.py           parallel lookups with a total deadline, scaling, totals
   recommendations.py     2 or 3 goal-based tips
   conversation.py        pure state machine: handle(state, text, lookup) → (state, reply)
-  telemetry.py           Merry Shipmas message reporting
+  telemetry.py           Merry Shipmas user count (sender hashed with HMAC-SHA256, no message text)
 tests/                   pytest; runs without network (sockets are blocked)
 ```
 
 - The agent sends the `ChatAcknowledgement` **first**, then reports the message to Merry Shipmas in the background, then processes it.
-- The conversation logic runs in a worker thread (`asyncio.to_thread`) under a 17 s limit. USDA lookups run in parallel, with a timeout of 3 s to connect and 5 s to read each one, and a 12 s limit for the whole meal. That way the reply always arrives in under 20 s.
+- The conversation logic runs in a worker thread (`asyncio.to_thread`) under a 15 s limit. USDA lookups run in parallel, with a timeout of 3 s to connect and 5 s to read each one, and a 10 s limit for the whole meal. That way the reply always arrives in under 20 s.
 - Each user's state is stored in `ctx.storage`, keyed by the sender's address.
 - Privacy: the logs never contain message text or keys, only the language, the conversation step, the message length and a shortened sender address. The USDA key goes in the `X-Api-Key` header, never in the URL.
 
@@ -84,7 +84,8 @@ The tests don't need internet access or API keys. USDA is replaced with fake res
 |---|---|---|
 | `AGENT_SEED` | yes | Secret seed that determines the agent's address. Keep it fixed and private. |
 | `USDA_API_KEY` | recommended | [Free FoodData Central key](https://fdc.nal.usda.gov/api-key-signup). If empty, `DEMO_KEY` is used, which has a very low hourly limit. |
-| `MS_INGEST_KEY` | for the hackathon | Merry Shipmas ingest key, sent in the `X-MS-Ingest-Key` header. |
+| `MS_PROJECT_ID` | for the hackathon | Merry Shipmas project id. |
+| `MS_INGEST_KEY` | for the hackathon | Merry Shipmas ingest key, sent in the `X-MS-Ingest-Key` header. It is also the HMAC key used to hash each sender. |
 | `AGENT_PORT` | no | Local port (default `8000`). |
 
 ## Limitations

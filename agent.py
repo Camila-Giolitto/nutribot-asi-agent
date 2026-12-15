@@ -33,8 +33,8 @@ AGENT_SEED = os.getenv("AGENT_SEED")
 if not AGENT_SEED:
     raise SystemExit("Falta AGENT_SEED en .env (ver .env.example).")
 
-# Margen de seguridad: ASI:One espera la respuesta en menos de 20 s.
-REPLY_TIMEOUT = 17.0
+# ASI:One exige respuesta en menos de 20 s; el playbook de Fetch recomienda 15 s.
+REPLY_TIMEOUT = 15.0
 
 agent = Agent(
     name="nutribot",
@@ -57,9 +57,9 @@ def _short(address: str) -> str:
     return address[:12] + "…"
 
 
-async def _report(sender: str, msg_id: str) -> None:
+async def _report(sender: str) -> None:
     try:
-        await asyncio.to_thread(telemetry.report_message, agent.address, sender, msg_id)
+        await asyncio.to_thread(telemetry.report_user, sender)
     except Exception as exc:  # la telemetria nunca debe romper el chat
         log.warning("Telemetry failed: %s", type(exc).__name__)
 
@@ -69,14 +69,14 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage) -> None:
     # 1. Ack inmediato, antes de procesar nada.
     await ctx.send(sender, ChatAcknowledgement(acknowledged_msg_id=msg.msg_id))
 
-    # 2. Reporte a Merry Shipmas en segundo plano.
-    task = asyncio.create_task(_report(sender, str(msg.msg_id)))
-    _background.add(task)
-    task.add_done_callback(_background.discard)
-
     text = msg.text()
     if not text.strip():
         return
+
+    # 2. Reporte a Merry Shipmas en segundo plano (remitente hasheado, sin texto).
+    task = asyncio.create_task(_report(sender))
+    _background.add(task)
+    task.add_done_callback(_background.discard)
 
     state = ctx.storage.get(sender)
     try:

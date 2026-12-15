@@ -16,7 +16,7 @@ Lookup = Callable[[str], Nutrients | None]
 
 log = logging.getLogger(__name__)
 
-TOTAL_TIMEOUT = 12.0  # segundos para todas las busquedas juntas
+TOTAL_TIMEOUT = 10.0  # segundos para todas las busquedas juntas (el agente corta a los 15)
 
 
 @dataclass(frozen=True)
